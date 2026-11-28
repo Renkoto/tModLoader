@@ -11,8 +11,20 @@
  using Terraria;
  
  namespace Terraria;
-@@ -13,6 +_,9 @@
+@@ -11,8 +_,21 @@
+ {
+ 	private static readonly Dictionary<string, IntPtr> assemblies = new Dictionary<string, IntPtr>();
  
++	static MonoLaunch()
++	{
++#if NETCORE
++		AppDomain.CurrentDomain.AssemblyLoad += (_, e) => {
++			if (e.LoadedAssembly.GetName().Name == "FNA")
++				InstallFnaResolver(e.LoadedAssembly);
++		};
++#endif
++	}
++
  	private static void Main(string[] args)
  	{
 +#if NETCORE
@@ -21,7 +33,7 @@
  		AppDomain.CurrentDomain.AssemblyResolve += delegate (object sender, ResolveEventArgs sargs) {
  			string resourceName = new AssemblyName(sargs.Name).Name + ".dll";
  			string text = Array.Find(typeof(Program).Assembly.GetManifestResourceNames(), (string element) => element.EndsWith(resourceName));
-@@ -25,9 +_,59 @@
+@@ -25,9 +_,98 @@
  				return Assembly.Load(array);
  			}
  		};
@@ -38,6 +50,9 @@
 +		RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "Windows" :
 +		RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? (RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "Linux-arm64" : "Linux") :
 +		RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? "OSX" :
++		RuntimeInformation.IsOSPlatform(OSPlatform.FreeBSD) ? "FreeBSD" :
++		RuntimeInformation.IsOSPlatform(OSPlatform.Create("NetBSD")) ? "NetBSD" :
++		RuntimeInformation.IsOSPlatform(OSPlatform.Create("OpenBSD")) ? "OpenBSD" :
 +		throw new InvalidOperationException("Unknown OS.");
 +
 +	public static readonly object resolverLock = new();
@@ -75,6 +90,42 @@
 +
 +			Console.WriteLine("\tsuccess");
 +			return assemblies[name] = handle;
++		}
++	}
++
++	// FNA's P/Invokes are resolved by the default loader before ResolvingUnmanagedDll
++	// is consulted, so install a per-assembly resolver to make sure an explicitly
++	// selected FNA3D (for example an SDL2-linked build on BSD) wins.
++	private static void InstallFnaResolver(Assembly fna)
++	{
++		try {
++			NativeLibrary.SetDllImportResolver(fna, ResolveFnaLibrary);
++		}
++		catch (InvalidOperationException) {
++			// A resolver is already installed for this assembly.
++		}
++	}
++
++	private static IntPtr fna3dHandle;
++
++	private static IntPtr ResolveFnaLibrary(string name, Assembly assembly, DllImportSearchPath? searchPath)
++	{
++		if (name != "FNA3D")
++			return IntPtr.Zero;
++
++		if (Environment.GetEnvironmentVariable("TMODLOADER_FNA3D_PATH") is not string path || path.Length == 0)
++			return IntPtr.Zero;
++
++		if (fna3dHandle != IntPtr.Zero)
++			return fna3dHandle;
++
++		Console.WriteLine($"Native Resolve (FNA3D): {path}");
++		try {
++			return fna3dHandle = NativeLibrary.Load(path);
++		}
++		catch (Exception e) {
++			Console.WriteLine($"\t\tFailed to load {path}.\n{e}");
++			return IntPtr.Zero;
 +		}
 +	}
 +#endif
