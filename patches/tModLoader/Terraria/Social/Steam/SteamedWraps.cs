@@ -9,6 +9,7 @@ using Steamworks;
 using Terraria.DataStructures;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using Terraria.ModLoader.Engine;
 using Terraria.ModLoader.UI;
 using Terraria.ModLoader.UI.DownloadManager;
 using Terraria.ModLoader.UI.ModBrowser;
@@ -85,8 +86,12 @@ public static class SteamedWraps
 		// Thus, for dedicated servers we delay game-server init until someone tries to use steam features (eg mod browser)
 
 		// Non-steam tModLoader will use the SteamGameServer to perform Browsing & Downloading
-		if (!Main.dedServ && !TryInitViaGameServer())
-			Utils.ShowFancyErrorMessage("Steam Game Server failed to Init. Steam Workshop downloading on GoG is unavailable. Make sure Steam is installed", Interface.loadModsID);
+		if (!Main.dedServ && !TryInitViaGameServer()) {
+			if (PlatformUtils.IsBSD)
+				Logging.tML.Info("Steam Game Server failed to Init. Steam Workshop downloading is unavailable on BSD.");
+			else
+				Utils.ShowFancyErrorMessage("Steam Game Server failed to Init. Steam Workshop downloading on GoG is unavailable. Make sure Steam is installed", Interface.loadModsID);
+		}
 	}
 
 	public static bool TryInitViaGameServer()
