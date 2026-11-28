@@ -66,6 +66,29 @@ elif [[ "$_uname" == *"_NT"* ]]; then
 
 	# Fixes SDL2 link issues
 	export PATH="$root_dir/Libraries/Native/Windows;$PATH"
+elif [ "$_uname" = "FreeBSD" ] || [ "$_uname" = "NetBSD" ] || [ "$_uname" = "OpenBSD" ]; then
+	# BSD systems use the system SDL2/FAudio/FNA3D. Keep any user-provided
+	# LD_LIBRARY_PATH (for example, an SDL2-linked FNA3D build) and only add
+	# tModLoader's own native directory if it exists.
+	library_dir="$root_dir/Libraries/Native/$_uname"
+	if [ -d "$library_dir" ]; then
+		export LD_LIBRARY_PATH="$library_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+	fi
+
+	# FNA 1.0 needs an FNA3D linked against SDL2, but the system default may be
+	# an SDL3 build. Discover an SDL2 build instead of assuming a fixed path and
+	# tell the C# resolver about it so it wins over the system default.
+	if fna3d_path="$(find_sdl2_fna3d)"; then
+		export TMODLOADER_FNA3D_PATH="$fna3d_path"
+		fna3d_dir="$(dirname "$fna3d_path")"
+		case ":${LD_LIBRARY_PATH:-}:" in
+			*":$fna3d_dir:"*) ;;
+			*) export LD_LIBRARY_PATH="$fna3d_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ;;
+		esac
+		echo "Using FNA3D: $fna3d_path" 2>&1 | tee -a "$LogFile"
+	else
+		echo "Warning: no SDL2-linked FNA3D found. Set TMODLOADER_FNA3D_PATH or TMODLOADER_FNA3D_DIR if FNA fails to initialize." 2>&1 | tee -a "$LogFile"
+	fi
 else
 	library_dir="$root_dir/Libraries/Native/Linux"
 	export LD_LIBRARY_PATH="$library_dir"
