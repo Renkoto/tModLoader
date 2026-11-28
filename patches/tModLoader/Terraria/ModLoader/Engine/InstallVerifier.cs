@@ -59,6 +59,13 @@ internal static class InstallVerifier
 			gogHash = ToByteArray("a2182f5036c7925ea68b3f04e0bb77a3");
 			steamHash = ToByteArray("265a011c6b866292c444f12d20e2039a");
 		}
+		else if (PlatformUtils.IsBSD) {
+			// BSD has no native Steam API.
+			IsSteamUnsupported = true;
+			gogHash = ToByteArray("ed920c5c5bcb4631afeb2061c0529d9b");
+			steamHash = ToByteArray("c3a110a86c5948a7beeb84e3f1a34149");
+			return;
+		}
 		else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) {
 			if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64) {
 				IsSteamUnsupported = true;
@@ -119,6 +126,14 @@ internal static class InstallVerifier
 
 	private static DistributionPlatform DetectPlatform(out string detectionDetails)
 	{
+		if (PlatformUtils.IsBSD) {
+			if (!ObtainVanillaExePath(out _, out vanillaExePath))
+				ErrorReporting.FatalExit("Terraria.exe not found.");
+
+			detectionDetails = "BSD";
+			return DistributionPlatform.GoG;
+		}
+
 		if (Program.LaunchParameters.ContainsKey("-steam")) {
 			detectionDetails = "-steam launch parameter";
 			return DistributionPlatform.Steam;
