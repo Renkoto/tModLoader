@@ -12,7 +12,7 @@
  
  namespace Terraria;
  
-@@ -16,7 +_,16 @@
+@@ -26,7 +_,16 @@
  
  	private static void Main(string[] args)
  	{
@@ -29,7 +29,7 @@
  		AssemblyLoadContext.Default.ResolvingUnmanagedDll += ResolveNativeLibrary;
  #else
  		AppDomain.CurrentDomain.AssemblyResolve += delegate (object sender, ResolveEventArgs sargs) {
-@@ -34,6 +_,36 @@
+@@ -44,6 +_,36 @@
  #endif
  
  		Environment.SetEnvironmentVariable("FNA_WORKAROUND_WINDOW_RESIZABLE", "1");
@@ -66,7 +66,7 @@
  		Program.LaunchGame(args, monoArgs: true);
  	}
  
-@@ -57,29 +_,39 @@
+@@ -70,29 +_,39 @@
  			if (assemblies.TryGetValue(name, out var handle))
  				return handle;
  
