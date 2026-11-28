@@ -12,6 +12,22 @@
 cd "$(dirname "$0")"
 . ./BashUtils.sh
 
+# dotnet-install.sh has no BSD target. Use the system runtime instead of
+# downloading a Linux build that cannot run here.
+if [ "$_uname" = "FreeBSD" ] || [ "$_uname" = "NetBSD" ] || [ "$_uname" = "OpenBSD" ]; then
+	echo "$_uname detected: using the system .NET runtime."
+	if ! command -v dotnet >/dev/null 2>&1; then
+		echo "ERROR: dotnet was not found in PATH. Install .NET 8 (FreeBSD: pkg install dotnet8)." >&2
+		exit 1
+	fi
+	# Never use a stale local (usually Linux) dotnet on BSD.
+	if [ -f "$dotnet_dir/dotnet" ] || [ -f "$dotnet_dir/dotnet.exe" ]; then
+		echo "Removing unusable local dotnet directory: $dotnet_dir"
+		rm -rf "$dotnet_dir"
+	fi
+	exit 0
+fi
+
 TXTCOLOR_RED='\033[31m'
 TXTCOLOR_NC='\033[0m'
 

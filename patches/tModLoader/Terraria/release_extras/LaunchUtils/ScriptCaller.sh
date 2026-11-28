@@ -78,7 +78,7 @@ else
 	fi
 fi
 
-if [ ! -d "$dotnet_dir" ]; then
+if [ "$_uname" != "FreeBSD" ] && [ "$_uname" != "NetBSD" ] && [ "$_uname" != "OpenBSD" ] && [ ! -d "$dotnet_dir" ]; then
 	mkdir -p "$dotnet_dir"
 fi
 
@@ -100,10 +100,10 @@ if [[ "$_uname" == *"_NT"* ]]; then
 	sleep 1 # wait a little extra time for steam to realise that our parent process has exited
 else
 	# Kill the Steam reaper process on Linux/Mac?
-	# Sed replace all null bytes(and spaces) with spaces, grep for reaper marker.
-	if $(sed 's/\x0/ /g' /proc/$PPID/cmdline | grep -q "reaper SteamLaunch AppId=1281930"); then
+	# Use ps instead of /proc so this also works without procfs (e.g. BSD).
+	if ps -p "$PPID" -o command= 2>/dev/null | grep -q "reaper SteamLaunch AppId=1281930"; then
 		echo "Running under Steam reaper process. Killing.." 2>&1 | tee -a "$LogFile"
-		kill -9 $PPID # _yeet_
+		kill -9 "$PPID" # _yeet_
 	fi
 fi
 

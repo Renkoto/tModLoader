@@ -28,6 +28,14 @@ then
 	launch_args="$launch_args -config serverconfig.txt"
 fi
 
+# BSD systems have no native Steam API. Default to non-Steam only if not
+# explicitly requested.
+if [ -z "${steam_server}" ]; then
+	case "$(uname)" in
+		FreeBSD|NetBSD|OpenBSD) steam_server=false ;;
+	esac
+fi
+
 # Prompt user for lobby type and steam server if not specified in args
 if [ -z "${steam_server}" ]; then
 	read -p "Use steam server (y/n): " steam_server_response
