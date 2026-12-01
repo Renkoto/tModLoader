@@ -120,7 +120,7 @@
  	</ItemGroup>
  
  	<!-- Import tasks -->
-@@ -104,9 +_,13 @@
+@@ -104,9 +_,17 @@
  	<!-- Installs the build's output into the relevant game folder. -->
  	<Target Name="CopyToActualOutputDirectory" AfterTargets="Build">
  		<PropertyGroup>
@@ -132,6 +132,10 @@
 +		<Delete Files="$(TargetDir)\tModPorter.runtimeconfig.json" />
 +		<Delete Files="$(TargetDir)\tModPorter.deps.json" />
 +		
++		<!-- BSD: adjust managed libraries that assume Linux. -->
++		<Exec Condition="$([MSBuild]::IsOSPlatform('FreeBSD')) Or $([MSBuild]::IsOSPlatform('NetBSD')) Or $([MSBuild]::IsOSPlatform('OpenBSD'))"
++		      Command="bash &quot;$(MSBuildThisFileDirectory)../../../patches/BSD/postprocess.sh&quot; &quot;$(TargetDir)&quot;" />
++
  		<!-- Copy files systematically to output folder -->
  		<ItemGroup>
  			<BinFiles Include="$(TargetDir)**" />
